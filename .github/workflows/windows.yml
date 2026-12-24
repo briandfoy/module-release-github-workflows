@@ -1,5 +1,5 @@
 # brian's standard GitHub Actions Windows config for Perl 5 modules
-# version 20261223.002
+# version 20261224.001
 # https://github.com/briandfoy/github_workflows
 # https://github.com/features/actions
 # This file is licensed under the Artistic License 2.0
@@ -172,6 +172,7 @@ jobs:
 # Also, use the -T option to not test the dependencies. Assume these
 # mainline modules are good and save lots of CI minutes.
             - name: Install cpanm and multiple modules
+              id: install-cpanm
               run: |
                 cpan -M https://www.cpan.org -T App::cpanminus ${{ vars.EXTRA_CPAN_MODULES }}
                 cpanm --notest IO::Socket::SSL LWP::Protocol::https HTTP::Tiny ExtUtils::MakeMaker Test::Manifest Test::More ${{ vars.EXTRA_CPANM_MODULES }} ${{ vars.WINDOWS_EXTRA_CPANM_MODULES }}
@@ -231,11 +232,14 @@ jobs:
                 cpan -M https://www.cpan.org -T Devel::Cover Devel::Cover::Report::Coveralls
                 perl Makefile.PL
                 cover -test +ignore 'Makefile.PL' -report coveralls
-# Now always save Strawberry Perl and its modules in case we updated
-# some versions
+# Now save Strawberry Perl and its modules in case we updated some
+# versions, even if the tests failed. But, only do that if cpanm
+# installed, since a run canceled before then might not have a working
+# perl. Later runs would restore that and fail.
             - name: Save cache
               if: >-
-                always() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+                always() && steps.install-cpanm.outcome == 'success'
+                && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
                 && (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch)
               continue-on-error: true
               uses: actions/cache/save@v6
