@@ -66,6 +66,8 @@ my %WriteMakefile = (
 
 	'PREREQ_PM' => {
 		'Carp' => '0',
+		'IO::Socket::SSL' => '2.009',
+		'Mojolicious'     => '8',
 		},
 
 	'META_MERGE' => {

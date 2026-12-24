@@ -1,3 +1,4 @@
 load.t
+check_github_workflows.t
 pod.t
 pod_coverage.t

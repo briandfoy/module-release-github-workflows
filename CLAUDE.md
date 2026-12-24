@@ -1,13 +1,35 @@
 # Module::Release::GitHub::Workflows
 
-A plugin for Module::Release that should stop a release when the GitHub
-workflows have failed. It isn't written yet: the module is still the
-distribution template with an empty `new` and `init`, and it has never
-been released. `plans/next-version/plan.md` has the plan, if it's there.
-Update this file when the module does something.
+A plugin for Module::Release that checks whether the GitHub workflows
+passed, so `release` can stop when they didn't. The `release` script
+doesn't call it yet, and it has never been released.
+`plans/next-version/plan.md` has the original plan, if it's there. The code
+has moved on from it, so trust the code where they disagree.
 
 This file is in the repo but not in the distribution (see
 `MANIFEST.SKIP`). `plans/` is in neither.
+
+Claude can commit to git in this project when a person tells it to.
+
+## What it does
+
+* `check_github_workflows` is the only exported method. It returns true if
+  the latest run of every workflow passed, and false otherwise. It doesn't
+  die: it prints the reason, and the caller decides whether to stop.
+* The helpers are private functions that die with the reason, which
+  `check_github_workflows` catches and prints.
+* It looks only at runs for pushes to the current branch, and only at
+  workflow files that are still in the repo. Anything but `success`,
+  `neutral` or `skipped` is a failure, including an unfinished run.
+* `HEAD` has to be the latest commit on the remote, unless the caller
+  passes `allow_unpushed`. Ask the remote with `git ls-remote`. Don't use
+  `origin/master`, which goes stale after pushing through another remote.
+* The remote is the `remote` argument, then `github_remote` from
+  `.releaserc`, then the first of `origin`, `github` and `all` that has a
+  GitHub URL.
+* It sends `GITHUB_TOKEN` if that's set. GitHub rejects a bad token even
+  for a public repo, so the check is false then.
+* The tests replace `run` and the fetch, so they don't use the network.
 
 ## Layout
 
