@@ -41,8 +41,7 @@ Claude can commit to git in this project when a person tells it to.
   `arguments` to get the `WriteMakefile` data.
 * `t/` holds the tests. `t/test_manifest` (Test::Manifest) sets which
   tests `make test` runs and in what order, so add new test files there.
-* `xt/changes.t` is an author test. It fails until `Changes` has a
-  release.
+* `xt/changes.t` is an author test.
 * `Changes` is written at release time. Missing entries for recent
   commits are not a mistake.
 
