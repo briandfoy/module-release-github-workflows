@@ -59,21 +59,21 @@ module and only want to run the tests without installing anything.
 The meta data, such as the source repository and bug tracker, is in
 I<Makefile.PL> or the I<META.*> files it creates. You can find that on
 those CPAN web interfaces, but you can also look at files directly in
-the source repository: L<https://github.com/briandfoy/>
+the source repository: L<https://github.com/briandfoy/module-release-github-workflows>
 
 If you find a problem, file a ticket in the L<issue
-tracker|https://github.com/briandfoy//issues>.
+tracker|https://github.com/briandfoy/module-release-github-workflows/issues>.
 
 There are also backup repositories hosted on other services. These
 reflect the state of the main repo and exist only for redundancy:
 
 =over 4
 
-=item * L<https://bitbucket.com/briandfoy/>
+=item * L<https://bitbucket.com/briandfoy/module-release-github-workflows>
 
-=item * L<https://codeberg.org/briandfoy/>
+=item * L<https://codeberg.org/briandfoy/module-release-github-workflows>
 
-=item * L<https://gitlab.com/briandfoy/>
+=item * L<https://gitlab.com/briandfoy/module-release-github-workflows>
 
 =back
 
@@ -89,7 +89,7 @@ You need a GitHub account and the L<gh tool|https://github.com/cli/cli>.
 	# download the distro file from GitHub, MetaCPAN, or a CPAN mirror
 	$ gh auth login
 	...follow instructions...
-	$ gh attestation verify Module::Release::GitHub::Workflows-1.23.tar.gz --owner briandfoy
+	$ gh attestation verify Module-Release-GitHub-Workflows-1.23.tar.gz --owner briandfoy
 
 =head2 Getting help
 
