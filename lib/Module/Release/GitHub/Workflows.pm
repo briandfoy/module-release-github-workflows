@@ -35,8 +35,12 @@ and false otherwise.
 
 This looks at the latest 100 runs for pushes to the current branch, and
 uses the newest one for each workflow file that's still in the repo. A run
-passes if its conclusion is C<success>, C<neutral>, or C<skipped>.
-Anything else is false, including a run that hasn't finished.
+passes if its conclusion is C<success>, C<neutral>, or C<skipped>. Any
+other conclusion is a failure, and this returns false right away.
+
+If nothing has failed but some runs haven't finished, this waits four
+minutes and checks again. It returns false if there are still unfinished
+runs on the fifth try.
 
 The newest run might be for an earlier commit than C<HEAD>, since a
 workflow can ignore some files. The output shows the commit for each run.
@@ -64,28 +68,45 @@ Set C<GITHUB_TOKEN> in the environment to check a private repo.
 =cut
 
 my %Passing = map { $_, 1 } qw(success neutral skipped);
+my $Tries   = 5;
+my $Delay   = 4 * 60; # seconds
 
 sub check_github_workflows {
 	my( $self, $args ) = @_;
 
-	$self->_print( "Checking GitHub workflows\n" );
+	foreach my $try ( 1 .. $Tries ) {
+		$self->_print( "Checking GitHub workflows (try $try of $Tries)\n" );
 
-	my @runs;
-	unless( eval { @runs = _latest_runs( $self, $args ); 1 } ) {
-		$self->_print( "Could not check the workflows: $@" );
-		return 0;
+		my @runs;
+		unless( eval { @runs = _latest_runs( $self, $args ); 1 } ) {
+			$self->_print( "Could not check the workflows: $@" );
+			return 0;
+			}
+
+		my( $failed, $unfinished ) = ( 0, 0 );
+		foreach my $run ( @runs ) {
+			my $finished = $run->{status} eq 'completed';
+			my $result   = $finished ? $run->{conclusion} : $run->{status};
+			if( ! $finished )            { $unfinished++ }
+			elsif( ! $Passing{$result} ) { $failed++ }
+			$self->_print( sprintf "%s: %s for commit %.7s %s\n",
+				$run->{name}, $result, $run->{head_sha}, $run->{html_url} );
+			}
+
+		return 0 if $failed;
+		return 1 unless $unfinished;
+		last if $try == $Tries;
+
+		$self->_print( "Some workflows haven't finished. Checking again in 4 minutes\n" );
+		_wait( $Delay );
 		}
 
-	my $passed = 1;
-	foreach my $run ( @runs ) {
-		my $result = $run->{status} eq 'completed' ? $run->{conclusion} : $run->{status};
-		$passed = 0 unless $Passing{$result};
-		$self->_print( sprintf "%s: %s for commit %.7s %s\n",
-			$run->{name}, $result, $run->{head_sha}, $run->{html_url} );
-		}
-
-	return $passed;
+	$self->_print( "The workflows didn't finish after $Tries tries\n" );
+	return 0;
 	}
+
+# The tests replace this so they don't really wait
+sub _wait { sleep $_[0] }
 
 # These die with the reason, and check_github_workflows reports it.
 sub _latest_runs {

@@ -19,8 +19,10 @@ Claude can commit to git in this project when a person tells it to.
 * The helpers are private functions that die with the reason, which
   `check_github_workflows` catches and prints.
 * It looks only at runs for pushes to the current branch, and only at
-  workflow files that are still in the repo. Anything but `success`,
-  `neutral` or `skipped` is a failure, including an unfinished run.
+  workflow files that are still in the repo. Any conclusion but `success`,
+  `neutral` or `skipped` is a failure.
+* A failure is false right away. If runs are only unfinished, it checks
+  every 4 minutes, up to 5 tries, and then returns false.
 * `HEAD` has to be the latest commit on the remote, unless the caller
   passes `allow_unpushed`. Ask the remote with `git ls-remote`. Don't use
   `origin/master`, which goes stale after pushing through another remote.

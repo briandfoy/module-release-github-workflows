@@ -53,11 +53,16 @@ sub workflow_run {
 		};
 	}
 
+# The runs can be a code reference to return something different each time
+my @waits;
 sub check {
 	my( $runs, %output ) = @_;
 
+	@waits = ();
 	no warnings 'redefine';
-	local *Module::Release::GitHub::Workflows::_fetch_runs = sub { @$runs };
+	local *Module::Release::GitHub::Workflows::_wait = sub { push @waits, $_[0] };
+	local *Module::Release::GitHub::Workflows::_fetch_runs =
+		ref $runs eq 'CODE' ? $runs : sub { @$runs };
 
 	my $release = Local::Release->new( %output );
 	return( $release->check_github_workflows( $output{args} ), $release->{printed} );
@@ -94,6 +99,28 @@ foreach my $test ( @tests ) {
 	my( $passed, $printed ) = check( $runs, %output );
 	is( $passed, $expected, "$label: returns $expected" );
 	like( $printed, $pattern, "$label: prints the reason" );
+	}
+
+my $running = workflow_run( 'linux', status => 'in_progress', conclusion => undef );
+my $failed  = workflow_run( 'linux', conclusion => 'failure' );
+
+# label, expected, number of waits, what it prints, runs for each try
+my @retry_tests = (
+	[ 'passes on the first try', 1, 0, qr/try 1 of 5/, [ $linux ] ],
+	[ 'passes on the third try', 1, 2, qr/try 3 of 5/, [ $running ], [ $running ], [ $linux ] ],
+	[ 'passes on the last try', 1, 4, qr/try 5 of 5/, ( [ $running ] ) x 4, [ $linux ] ],
+	[ 'fails on the second try', 0, 1, qr/linux: failure/, [ $running ], [ $failed ] ],
+	[ 'fails while another is running', 0, 0, qr/macos: failure/, [ $running, workflow_run( 'macos', conclusion => 'failure' ) ] ],
+	[ 'never finishes', 0, 4, qr/didn't finish after 5 tries/, ( [ $running ] ) x 5 ],
+	);
+
+foreach my $test ( @retry_tests ) {
+	my( $label, $expected, $count, $pattern, @tries ) = @$test;
+	my( $passed, $printed ) = check( sub { @{ shift @tries } } );
+	is( $passed, $expected, "$label: returns $expected" );
+	like( $printed, $pattern, "$label: prints what happened" );
+	is_deeply( \@waits, [ ( 240 ) x $count ], "$label: waits 4 minutes $count times" );
+	is( scalar @tries, 0, "$label: uses every try it should" );
 	}
 
 foreach my $url ( qw(
