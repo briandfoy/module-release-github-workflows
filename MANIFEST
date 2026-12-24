@@ -1,0 +1,16 @@
+Changes
+examples/placeholder.pl
+INSTALL.SKIP
+lib/Module/Release/GitHub/Workflows.pm
+LICENSE
+Makefile.PL
+MANIFEST			This list of files
+MANIFEST.SKIP
+README.pod
+SECURITY.md
+t/check_github_workflows.t
+t/load.t
+t/pod.t
+t/pod_coverage.t
+t/test_manifest
+xt/changes.t
