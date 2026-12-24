@@ -1,1 +1,5 @@
 # Changes for Module::Release::GitHub::Workflows
+
+0.001_01 Not Released
+	* First version: check_github_workflows returns true if the latest
+	run of every GitHub workflow passed, and false otherwise
